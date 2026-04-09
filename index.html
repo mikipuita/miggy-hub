@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#030303" />
+  <title>Miguel Sanchez</title>
+  <link rel="stylesheet" href="/nav.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-page:        #0f0f0f;
+      --bg-card:        #1a1a1a;
+      --bg-hover:       #222;
+      --text-primary:   #f5f5f5;
+      --text-secondary: #a3a3a3;
+      --text-muted:     #525252;
+      --border:         #2a2a2a;
+      --color-strength: #1d4fd8;
+      --color-soccer:   #f97316;
+      --color-error:    #f87171;
+      --font-sans:      -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --panini-orange:  #F7941D;
+      --terminal-green: #00ff87;
+    }
+
+    html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    body.cover-active { overflow: hidden; }
+
+    /* ══════════════════════════════════════════════
+       COVER
+    ══════════════════════════════════════════════ */
+
+    #cover {
+      min-height: calc(100dvh - 52px);
+      background: #030303;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform-origin: left center;
+      transition: transform 1.1s cubic-bezier(0.77, 0, 0.175, 1),
+                  opacity 0.5s ease 0.65s;
+    }
+
+    #cover.is-opening {
+      transform: perspective(1400px) rotateY(-88deg);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Cyber grid background */
+    .cover-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 255, 135, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 135, 0.025) 1px, transparent 1px);
+      background-size: 44px 44px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* CRT scanlines */
+    .scanlines {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 3px,
+        rgba(0, 0, 0, 0.2) 3px,
+        rgba(0, 0, 0, 0.2) 4px
+      );
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Vignette */
+    .vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.75) 100%);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .cover-body {
+      position: relative;
+      z-index: 4;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 36px 28px 28px;
+      max-width: 1080px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* ── Panini header strip ── */
+    .panini-header {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 36px;
+    }
+
+    .panini-wordmark {
+      font-size: clamp(2.4rem, 6vw, 3.6rem);
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.05em;
+      color: var(--panini-orange);
+      line-height: 1;
+      text-shadow: 0 0 50px rgba(247, 148, 29, 0.35);
+    }
+
+    .panini-series {
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    .panini-year {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--terminal-green);
+      font-family: "SF Mono", "Fira Code", monospace;
+      margin-left: auto;
+      opacity: 0.75;
+    }
+
+    /* ── Center: player card (centered) ── */
+    .cover-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 8px 0;
+    }
+
+    .flip-hint {
+      font-size: 0.58rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.2);
+      font-family: monospace;
+      user-select: none;
+    }
+
+    /* ── Card scene / flip ── */
+    .card-scene {
+      width: 210px;
+      height: 362px;
+      perspective: 900px;
+      flex-shrink: 0;
+    }
+
+    .card-flip {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.7s cubic-bezier(0.645, 0.045, 0.355, 1);
+      cursor: pointer;
+      border-radius: 12px;
+      box-shadow:
+        0 0 0 1px rgba(247, 148, 29, 0.1),
+        0 0 50px rgba(247, 148, 29, 0.1),
+        0 24px 64px rgba(0, 0, 0, 0.7);
+    }
+
+    .card-flip.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      overflow: hidden;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border: 2px solid rgba(247, 148, 29, 0.35);
+    }
+
+    .card-back-face {
+      transform: rotateY(180deg);
+      background: #0d1117;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .player-flag-bar {
+      background: var(--panini-orange);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .player-country {
+      font-size: 0.6rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #fff;
+    }
+
+    .player-photo {
+      aspect-ratio: 1 / 1;
+      background: #0d1117;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .player-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+    }
+
+    .player-photo-fallback {
+      font-size: 5rem;
+      opacity: 0.25;
+    }
+
+    .player-info-strip {
+      background: #0a0a0a;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .player-number {
+      font-size: 2.2rem;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.05em;
+      color: var(--panini-orange);
+      line-height: 1;
+    }
+
+    .player-name-block {
+      flex: 1;
+      line-height: 1.1;
+    }
+
+    .player-name-first {
+      display: block;
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .player-name-last {
+      display: block;
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+    }
+
+    .player-position {
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      text-align: right;
+      line-height: 1.4;
+    }
+
+    /* ── Player photo (fixed height on card) ── */
+    .player-photo { height: 172px; aspect-ratio: unset; }
+    .player-photo img { object-position: center 35%; }
+
+    /* ── FIFA stat bars ── */
+    .player-stats {
+      background: #0a0a0a;
+      padding: 9px 12px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .stat-label {
+      font-size: 0.52rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      width: 26px;
+      flex-shrink: 0;
+      font-family: monospace;
+    }
+
+    .stat-bar {
+      flex: 1;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .stat-fill {
+      height: 100%;
+      border-radius: 2px;
+    }
+
+    .stat-val {
+      font-size: 0.6rem;
+      font-weight: 800;
+      font-family: monospace;
+      color: var(--text-secondary);
+      width: 18px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* ── Card back ── */
+    .cb-header {
+      background: var(--panini-orange);
+      padding: 9px 12px 8px;
+      flex-shrink: 0;
+    }
+
+    .cb-header-name {
+      font-size: 0.9rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      color: #fff;
+      line-height: 1.1;
+    }
+
+    .cb-header-sub {
+      font-size: 0.55rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.7);
+      margin-top: 2px;
+    }
+
+    .cb-rows {
+      padding: 10px 12px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .cb-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .cb-lbl {
+      font-size: 0.55rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      width: 40px;
+      flex-shrink: 0;
+    }
+
+    .cb-val {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .cb-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.07);
+      margin: 4px 12px;
+      flex-shrink: 0;
+    }
+
+    .cb-highlights {
+      padding: 8px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+    }
+
+    .cb-hl {
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      line-height: 1.3;
+    }
+
+    /* ── CTA footer ── */
+    .cover-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 28px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .cover-stamp {
+      font-size: 0.62rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.18);
+      font-family: monospace;
+    }
+
+    .open-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panini-orange);
+      border: none;
+      border-radius: 8px;
+      padding: 13px 26px;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 0 28px rgba(247, 148, 29, 0.28);
+    }
+
+    .open-btn:hover {
+      background: #ff9c26;
+      transform: translateY(-2px);
+      box-shadow: 0 0 44px rgba(247, 148, 29, 0.45);
+    }
+
+    .open-btn:active { transform: translateY(0); }
+
+    .open-btn-arrow {
+      transition: transform 0.15s;
+    }
+
+    .open-btn:hover .open-btn-arrow {
+      transform: translateX(4px);
+    }
+
+    /* ══════════════════════════════════════════════
+       INTERIOR
+    ══════════════════════════════════════════════ */
+
+    #interior {
+      background: var(--bg-page);
+      min-height: 100dvh;
+      padding: 52px 24px 80px;
+    }
+
+    #interior[hidden] { display: none; }
+
+    .album-section {
+      max-width: 980px;
+      margin: 0 auto 64px;
+    }
+
+    /* ── Section header bar ── */
+    .section-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--panini-orange);
+      border-radius: 8px 8px 0 0;
+      padding: 10px 18px;
+      margin-bottom: 20px;
+    }
+
+    .section-bar.blue { background: #1d4fd8; }
+
+    .section-flag { font-size: 1rem; line-height: 1; }
+
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #fff;
+    }
+
+    .section-meta {
+      margin-left: auto;
+      font-size: 0.62rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    /* ── Sticker grid ── */
+    .sticker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 14px;
+    }
+
+    /* ── Sticker card ── */
+    .sticker-card {
+      --mx: 0.5;
+      --my: 0.5;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    .sticker-card:hover {
+      transform: translateY(-5px) scale(1.025);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    /* Holographic shimmer */
+    .sticker-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle at calc(var(--mx) * 100%) calc(var(--my) * 100%),
+        rgba(255, 255, 255, 0.2)  0%,
+        rgba(160, 100, 255, 0.12) 28%,
+        rgba(100, 210, 255, 0.1)  52%,
+        rgba(255, 210, 100, 0.08) 76%,
+        transparent               100%
+      );
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 5;
+      border-radius: 10px;
+    }
+
+    .sticker-card:hover::after { opacity: 1; }
+
+    /* Card top strip */
+    .sc-top {
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 11px;
+      flex-shrink: 0;
+    }
+
+    .sc-num {
+      font-size: 0.64rem;
+      font-weight: 800;
+      font-family: monospace;
+      color: rgba(255, 255, 255, 0.65);
+      letter-spacing: 0.04em;
+    }
+
+    .sc-badge {
+      font-size: 0.52rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .sc-badge.live {
+      background: rgba(0, 200, 100, 0.18);
+      color: #00c864;
+    }
+
+    .sc-badge.private {
+      background: rgba(247, 148, 29, 0.18);
+      color: var(--panini-orange);
+    }
+
+    /* Card icon / thumbnail area */
+    .sc-icon {
+      flex: 1;
+      min-height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.28);
+      font-size: 2.6rem;
+      line-height: 1;
+      overflow: hidden;
+    }
+
+    .sc-icon img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Card name + stats */
+    .sc-info {
+      padding: 10px 11px 13px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      flex-shrink: 0;
+    }
+
+    .sc-name {
+      font-size: 0.84rem;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      text-transform: uppercase;
+      line-height: 1.15;
+      margin-bottom: 6px;
+    }
+
+    .sc-stats {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.59rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .sc-stats em {
+      font-style: normal;
+      color: var(--text-secondary);
+    }
+
+    /* Empty sticker slot */
+    .sticker-empty {
+      border: 1px dashed rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      min-height: 204px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      opacity: 0.35;
+      cursor: default;
+      user-select: none;
+    }
+
+    .empty-num {
+      font-size: 1.6rem;
+      font-weight: 900;
+      font-family: monospace;
+      color: var(--text-muted);
+      letter-spacing: -0.04em;
+    }
+
+    .empty-label {
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* ── Badge grid ── */
+    .badge-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      padding: 4px 0;
+    }
+
+    .badge-sticker {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+      cursor: default;
+    }
+
+    /* Holographic border ring */
+    .badge-sticker::before {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 0deg,
+        #ff0080, #ff8c00, #ffd700, #00ff80, #00c0ff, #8b00ff, #ff0080
+      );
+      z-index: 0;
+      opacity: 0;
+      transition: opacity 0.3s;
+      animation: holo-spin 4s linear infinite;
+    }
+
+    @keyframes holo-spin { to { transform: rotate(360deg); } }
+
+    .badge-sticker.rare::before { opacity: 0.45; }
+
+    .badge-sticker:hover {
+      transform: translateY(-4px) rotate(-3deg);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .badge-sticker:hover::before { opacity: 0.9 !important; }
+
+    .badge-inner {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .badge-emoji {
+      font-size: 1.35rem;
+      margin-bottom: 3px;
+      line-height: 1;
+    }
+
+    .badge-label {
+      font-size: 0.6rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #fff;
+      line-height: 1.2;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    /* ── Interior footer ── */
+    .album-footer {
+      max-width: 980px;
+      margin: 56px auto 0;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .back-btn {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.15s;
+    }
+
+    .back-btn:hover { color: var(--text-primary); }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      .cover-center {
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .cover-player-card {
+        width: 175px;
+      }
+
+      .cover-terminal {
+        min-width: unset;
+        width: 100%;
+        font-size: 0.74rem;
+        padding: 16px 18px;
+      }
+
+      .panini-wordmark { font-size: 2.6rem; }
+
+      .sticker-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 380px) {
+      .sticker-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--panini-orange);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+
+<body class="cover-active">
+
+  <!-- ── Nav ── -->
+  <nav class="site-nav">
+    <a class="nav-brand" href="/">miggy</a>
+    <div class="nav-links">
+      <a class="nav-link" href="/workout/" id="nav-workout-link">Workout</a>
+      <a class="nav-link" href="/portfolio/">Portfolio</a>
+      <a class="nav-link" href="/threat-dashboard/">Threats</a>
+    </div>
+  </nav>
+
+  <!-- ── Cover ── -->
+  <section id="cover" aria-label="Collection cover — click Open Collection to view projects">
+
+    <div class="cover-grid"   aria-hidden="true"></div>
+    <div class="scanlines"    aria-hidden="true"></div>
+    <div class="vignette"     aria-hidden="true"></div>
+
+    <div class="cover-body">
+
+      <!-- Panini branding -->
+      <div class="panini-header">
+        <span class="panini-wordmark">Miggy</span>
+        <span class="panini-series">Collection</span>
+        <span class="panini-year">2026 Edition</span>
+      </div>
+
+      <!-- Player card (flippable) -->
+      <div class="cover-center">
+
+        <div class="card-scene">
+          <div class="card-flip" id="player-card-flip"
+               role="button" tabindex="0"
+               aria-label="Player card — click to flip and see bio">
+
+            <!-- FRONT: photo + stats -->
+            <div class="card-face card-front-face">
+              <div class="player-flag-bar">
+                <span class="player-country">Cybersecurity</span>
+                <span class="player-country">Orlando, FL</span>
+              </div>
+              <div class="player-photo">
+                <img
+                  src="portfolio/assets/LinkedInHeadshot.jpg"
+                  alt=""
+                  loading="eager"
+                  onerror="this.outerHTML='<span class=\'player-photo-fallback\'>👤</span>'"
+                />
+              </div>
+              <div class="player-info-strip">
+                <span class="player-number">7</span>
+                <div class="player-name-block">
+                  <span class="player-name-first">Miguel</span>
+                  <span class="player-name-last">SANCHEZ</span>
+                </div>
+                <div class="player-position">CYBER</div>
+              </div>
+              <div class="player-stats" id="player-stats"></div>
+            </div>
+
+            <!-- BACK: bio info -->
+            <div class="card-face card-back-face">
+              <div class="cb-header">
+                <div class="cb-header-name">Miguel Sanchez</div>
+                <div class="cb-header-sub">Player Profile</div>
+              </div>
+              <div class="cb-rows">
+                <div class="cb-row">
+                  <span class="cb-lbl">Role</span>
+                  <span class="cb-val">Portfolio Support</span>
+                </div>
+                <div class="cb-row">
+                  <span class="cb-lbl">Based</span>
+                  <span class="cb-val">Orlando, FL</span>
+                </div>
+                <div class="cb-row">
+                  <span class="cb-lbl">Focus</span>
+                  <span class="cb-val">Portfolio Management · Process Optimization</span>
+                </div>
+                <div class="cb-row">
+                  <span class="cb-lbl">Since</span>
+                  <span class="cb-val">2024</span>
+                </div>
+              </div>
+              <div class="cb-divider"></div>
+              <div class="cb-highlights">
+
+                <div class="cb-hl">· Built AI-powered workout tracker</div>
+                <div class="cb-hl">· Managed 50+ web applications at UCF CDL</div>
+                <div class="cb-hl">· Documentation, diagrams, translations, and communications for OSS apps</div>
+                <div class="cb-hl">· Generated live threat intelligence dashboard</div>
+                <div class="cb-hl">· Licensed soccer coach</div>
+
+              </div>
+            </div>
+
+          </div><!-- /card-flip -->
+        </div><!-- /card-scene -->
+
+        <p class="flip-hint" aria-hidden="true">click card to flip</p>
+
+      </div><!-- /cover-center -->
+
+      <!-- CTA -->
+      <div class="cover-footer">
+        <span class="cover-stamp">Official Collection · miggysanchez.com</span>
+        <button class="open-btn" id="open-btn">
+          <span>Open Collection</span>
+          <span class="open-btn-arrow">→</span>
+        </button>
+      </div>
+
+    </div><!-- /cover-body -->
+  </section>
+
+  <!-- ── Interior ── -->
+  <main id="interior" hidden>
+
+    <!-- Projects & Apps -->
+    <div class="album-section">
+      <div class="section-bar">
+        <span class="section-flag">·</span>
+        <span class="section-title">Projects &amp; Apps</span>
+        <span class="section-meta" id="project-meta"></span>
+      </div>
+      <div class="sticker-grid" id="sticker-grid"></div>
+    </div>
+
+    <!-- Skills & Certs -->
+    <div class="album-section">
+      <div class="section-bar blue">
+        <span class="section-flag">·</span>
+        <span class="section-title">Skills &amp; Credentials</span>
+      </div>
+      <div class="badge-grid" id="badge-grid"></div>
+    </div>
+
+    <footer class="album-footer">
+      <a href="#" class="back-btn" id="back-btn">← Back to cover</a>
+      <span>miggysanchez.com · 2026</span>
+    </footer>
+
+  </main>
+
+  <script>
+    /* ── Project data ──────────────────────────────────────── */
+    const PROJECTS = [
+      {
+        num: '01',
+        name: 'Workout\nTracker',
+        thumb: '/portfolio/assets/thumbnails/workoutappscreenshot.png',
+        color: '#1d4fd8',
+        status: 'private',
+        year: '2026',
+        role: 'Full Stack',
+        href: '/login?next=/workout/',
+        domId: 'workout-card',
+      },
+      {
+        num: '02',
+        name: 'Portfolio',
+        thumb: '/portfolio/assets/thumbnails/portfolioscreenshot.png',
+        color: '#6d28d9',
+        status: 'live',
+        year: '2026',
+        role: 'Frontend',
+        href: '/portfolio/',
+      },
+      {
+        num: '03',
+        name: 'Threat\nDashboard',
+        thumb: '/portfolio/assets/thumbnails/threatdashboardscreenshot.png',
+        color: '#0e7490',
+        status: 'live',
+        year: '2025',
+        role: 'Full Stack',
+        href: '/threat-dashboard/',
+      },
+      { num: '04', empty: true },
+      { num: '05', empty: true },
+      { num: '06', empty: true },
+    ];
+
+    const BADGES = [
+      { label: 'CompTIA\nSec+',  emoji: '🔐', color: '#b91c1c', rare: true  },
+      { label: 'Python',         emoji: '🐍', color: '#1d4ed8', rare: false },
+      { label: 'Asana',          emoji: '🗂️', color: '#FC636B', rare: false },
+      { label: 'Claude AI',      emoji: '🤖', color: '#6d28d9', rare: true  },
+      { label: 'Next.js',        emoji: '▲',  color: '#18181b', rare: false },
+      { label: 'Linux',          emoji: '🐧', color: '#92400e', rare: true },
+      { label: 'Nginx',          emoji: '🌐', color: '#14532d', rare: false },
+      { label: 'Soccer\nCoach',  emoji: '⚽', color: '#c2410c', rare: true  },
+    ];
+
+    /* ── Build sticker grid ─────────────────────────────────── */
+    function buildStickerGrid() {
+      const grid = document.getElementById('sticker-grid');
+      const meta = document.getElementById('project-meta');
+      const filled = PROJECTS.filter(p => !p.empty).length;
+      meta.textContent = `${filled} / ${PROJECTS.length} stickers`;
+
+      PROJECTS.forEach(p => {
+        if (p.empty) {
+          const slot = document.createElement('div');
+          slot.className = 'sticker-empty';
+          slot.setAttribute('aria-hidden', 'true');
+          slot.innerHTML =
+            `<span class="empty-num">${p.num}</span>` +
+            `<span class="empty-label">Coming soon</span>`;
+          grid.appendChild(slot);
+          return;
+        }
+
+        const a = document.createElement('a');
+        a.className = 'sticker-card';
+        a.href = p.href;
+        if (p.domId) a.id = p.domId;
+        a.setAttribute('aria-label', p.name.replace('\n', ' '));
+
+        const [line1, line2 = ''] = p.name.split('\n');
+        const badgeClass = p.status === 'live' ? 'live' : 'private';
+        const badgeLabel = p.status === 'live' ? 'Live' : 'Private';
+
+        a.innerHTML =
+          `<div class="sc-top" style="background:${p.color}1a;border-bottom:2px solid ${p.color}55">` +
+            `<span class="sc-num">${p.num}</span>` +
+            `<span class="sc-badge ${badgeClass}">${badgeLabel}</span>` +
+          `</div>` +
+          `<div class="sc-icon">${p.thumb ? `<img src="${p.thumb}" alt="" loading="lazy">` : p.icon || ''}</div>` +
+          `<div class="sc-info">` +
+            `<div class="sc-name">${line1}${line2 ? '<br>' + line2 : ''}</div>` +
+            `<div class="sc-stats"><em>${p.role}</em><span>·</span><em>${p.year}</em></div>` +
+          `</div>`;
+
+        // Holographic mouse tracking
+        a.addEventListener('mousemove', e => {
+          const r = a.getBoundingClientRect();
+          a.style.setProperty('--mx', ((e.clientX - r.left) / r.width).toFixed(3));
+          a.style.setProperty('--my', ((e.clientY - r.top) / r.height).toFixed(3));
+        });
+
+        grid.appendChild(a);
+      });
+    }
+
+    /* ── Build badge grid ───────────────────────────────────── */
+    function buildBadgeGrid() {
+      const grid = document.getElementById('badge-grid');
+      BADGES.forEach(b => {
+        const wrap = document.createElement('div');
+        wrap.className = 'badge-sticker' + (b.rare ? ' rare' : '');
+        wrap.setAttribute('title', b.label.replace('\n', ' '));
+        wrap.innerHTML =
+          `<div class="badge-inner" style="background:${b.color};">` +
+            `<span class="badge-emoji">${b.emoji}</span>` +
+            `<span class="badge-label">${b.label.replace('\n', '<br>')}</span>` +
+          `</div>`;
+        grid.appendChild(wrap);
+      });
+    }
+
+    /* ── Player stats ───────────────────────────────────────── */
+    const STATS = [
+      { label: 'SEC', val: 95 },
+      { label: 'SOC', val: 90 },
+      { label: 'PM', val: 85 },
+      { label: 'AI',  val: 82 },
+      { label: 'OPS', val: 78 },
+    ];
+
+    (function buildStats() {
+      const container = document.getElementById('player-stats');
+      STATS.forEach(s => {
+        const color = s.val >= 90 ? '#F7941D' : s.val >= 80 ? '#22c55e' : '#facc15';
+        const row = document.createElement('div');
+        row.className = 'stat-row';
+        row.innerHTML =
+          `<span class="stat-label">${s.label}</span>` +
+          `<div class="stat-bar"><div class="stat-fill" style="width:${s.val}%;background:${color}"></div></div>` +
+          `<span class="stat-val">${s.val}</span>`;
+        container.appendChild(row);
+      });
+    })();
+
+    /* ── Card flip ───────────────────────────────────────────── */
+    (function initCardFlip() {
+      const flip = document.getElementById('player-card-flip');
+      flip.addEventListener('click', () => flip.classList.toggle('is-flipped'));
+      flip.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          flip.classList.toggle('is-flipped');
+        }
+      });
+    })();
+
+    /* ── Cover flip ─────────────────────────────────────────── */
+    function openAlbum() {
+      const cover    = document.getElementById('cover');
+      const interior = document.getElementById('interior');
+
+      cover.classList.add('is-opening');
+      document.body.classList.remove('cover-active');
+
+      setTimeout(() => {
+        cover.style.display = 'none';
+        interior.removeAttribute('hidden');
+        interior.focus();
+      }, 1250);
+    }
+
+    function backToCover(e) {
+      e.preventDefault();
+      const cover    = document.getElementById('cover');
+      const interior = document.getElementById('interior');
+
+      interior.setAttribute('hidden', '');
+      cover.style.display = '';
+      // Force reflow before removing class so transition fires
+      cover.getBoundingClientRect();
+      cover.classList.remove('is-opening');
+      document.body.classList.add('cover-active');
+      window.scrollTo({ top: 0 });
+    }
+
+    document.getElementById('open-btn').addEventListener('click', openAlbum);
+    document.getElementById('back-btn').addEventListener('click', backToCover);
+
+    /* ── Auth check for workout card ────────────────────────── */
+    fetch('/api/auth/me', { credentials: 'same-origin' })
+      .then(r => {
+        if (r.ok) {
+          const card = document.getElementById('workout-card');
+          if (card) card.href = '/workout/';
+        } else {
+          const nav = document.getElementById('nav-workout-link');
+          if (nav) nav.href = '/login?next=/workout/';
+        }
+      })
+      .catch(() => {
+        const nav = document.getElementById('nav-workout-link');
+        if (nav) nav.href = '/login?next=/workout/';
+      });
+
+    /* ── Init ────────────────────────────────────────────────── */
+    buildStickerGrid();
+    buildBadgeGrid();
+  </script>
+
+</body>
+</html>
